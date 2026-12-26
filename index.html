@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#07051a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="description" content="Booty Chess — chess with an AI opponent and big friend tournaments, affiliated with @theb00tyspace.">
+<title>BOOTY CHESS — The Booty Strikes Back</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2307051a'/%3E%3Ccircle cx='11' cy='18' r='8' fill='%23ff8fb8'/%3E%3Ccircle cx='21' cy='18' r='8' fill='%23ff8fb8'/%3E%3Cpath d='M16 12v12' stroke='%23c94f86' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <header id="hud" aria-label="Chess status">
+    <div class="hud-cell"><span class="hud-label">MODE</span><span class="hud-val" id="hMode">CHESS</span></div>
+    <div class="hud-cell"><span class="hud-label">TURN</span><span class="hud-val wave" id="hTurn">—</span></div>
+    <div class="hud-cell"><span class="hud-label">MOVES</span><span class="hud-val" id="hMoves">0</span></div>
+    <div class="hud-cell"><span class="hud-label">SCORE</span><span class="hud-val hi" id="hScore">0</span></div>
+    <div class="hud-cell"><span class="hud-label">HI-SCORE</span><span class="hud-val hi" id="hHi">0</span></div>
+    <div class="hud-btns">
+      <button id="btnMenuTop" class="icon-btn" aria-label="Menu" title="Menu">☰</button>
+      <button id="btnMute" class="icon-btn" aria-label="Mute" title="Mute (M)">♪</button>
+    </div>
+  </header>
+
+  <main id="stage">
+    <!-- TITLE -->
+    <section id="titleScreen" class="screen page">
+      <div class="panel title-panel">
+        <div class="eyebrow">★ A TUSHY ARCADE CLASSIC ★</div>
+        <h1 class="logo"><span class="logo-booty">BOOTY</span><span class="logo-inv">CHESS</span></h1>
+        <div class="tagline">CHECKMATE THE BOOTY WAY!</div>
+        <canvas id="legend" width="440" height="120" aria-label="Booty chess pieces"></canvas>
+        <div class="hi-line">HIGH SCORE <b id="tHi">0</b></div>
+        <div class="menu-col">
+          <button id="btnVsAI" class="btn primary">▶ PLAY VS AI</button>
+          <button id="btnPass" class="btn">👥 PASS &amp; PLAY (FRIEND)</button>
+          <button id="btnTourney" class="btn">🏆 TOURNAMENT</button>
+          <button id="btnOnline" class="btn">🌐 ONLINE FRIEND MATCH</button>
+          <div class="menu-row">
+            <button id="btnHow" class="btn smallbtn">HOW TO PLAY</button>
+            <button id="btnScores" class="btn smallbtn">HIGH SCORES</button>
+          </div>
+        </div>
+        <div id="resumeBox" class="how" hidden>
+          <p><b>SAVED TOURNAMENT:</b> <span id="resumeName"></span></p>
+          <button id="btnResumeT" class="btn smallbtn">RESUME TOURNAMENT</button>
+        </div>
+        <div id="howBox" class="how" hidden>
+          <p><b>MOVE</b> tap/click a piece, then tap a highlighted square. Drag works too.</p>
+          <p><b>VS AI</b> four levels: Rookie, Club, Master, Grandmaster. Play White, Black or random.</p>
+          <p><b>TOURNAMENT</b> 4, 8, 16 or 32 players. Add friends, the rest are filled with @theb00tyspace AI. Single-elimination bracket.</p>
+          <p><b>ONLINE</b> create a room and share the code with a friend. If online play can't connect, use Pass &amp; Play.</p>
+          <p><b>KEYS</b> F flip · H hint · U undo · M mute · Esc menu</p>
+          <p>Score <b id="howWl">10,000</b>+ points to unlock the <b>@theb00tyspace whitelist</b>.</p>
+        </div>
+        <a class="b00ty-badge" id="titleB00ty" href="https://x.com/theb00tyspace" target="_blank" rel="noopener noreferrer" aria-label="@theb00tyspace on X">
+          <span class="b00ty-line1">AFFILIATED WITH <b>@theb00tyspace</b> <i>•</i> <em>DROPPING SOON</em></span>
+          <span class="b00ty-line2">THE MOST DEGEN COLLECTION ON WEB3</span>
+        </a>
+        <div class="credit">INSERT COIN · PRESS PLAY</div>
+      </div>
+    </section>
+
+    <!-- SETUP VS AI / PASS -->
+    <section id="setupScreen" class="screen page" hidden>
+      <div class="panel">
+        <h2 id="setupTitle">PLAY VS AI</h2>
+        <div id="setupAI">
+          <div class="opt-label">DIFFICULTY</div>
+          <div class="seg" id="segLevel">
+            <button data-level="rookie" class="segbtn">ROOKIE</button>
+            <button data-level="club" class="segbtn on">CLUB</button>
+            <button data-level="master" class="segbtn">MASTER</button>
+            <button data-level="grandmaster" class="segbtn">GRANDMASTER</button>
+          </div>
+          <div class="opt-label">PLAY AS</div>
+          <div class="seg" id="segColor">
+            <button data-color="w" class="segbtn on">PEACH (WHITE)</button>
+            <button data-color="b" class="segbtn">PLUM (BLACK)</button>
+            <button data-color="r" class="segbtn">RANDOM</button>
+          </div>
+        </div>
+        <div id="setupPass" hidden>
+          <label class="opt-label" for="p1Name">PEACH (WHITE)</label>
+          <input id="p1Name" class="txt" maxlength="16" placeholder="Friend 1 name">
+          <label class="opt-label" for="p2Name">PLUM (BLACK)</label>
+          <input id="p2Name" class="txt" maxlength="16" placeholder="Friend 2 name">
+          <p class="muted small">Pass the device between turns. The board can auto-flip after each move.</p>
+          <label class="chk"><input type="checkbox" id="autoFlipPass"> Auto-flip board each turn</label>
+        </div>
+        <div class="menu-row" style="margin-top:12px">
+          <button id="btnSetupStart" class="btn primary">START</button>
+          <button id="btnSetupBack" class="btn">BACK</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ONLINE LOBBY -->
+    <section id="onlineScreen" class="screen page" hidden>
+      <div class="panel">
+        <h2>ONLINE MATCH</h2>
+        <label class="opt-label" for="onName">YOUR NAME</label>
+        <input id="onName" class="txt" maxlength="16" placeholder="Your name">
+        <div class="menu-row">
+          <button id="btnCreateRoom" class="btn primary">CREATE 1V1 ROOM</button>
+          <button id="btnCreateTRoom" class="btn">CREATE TOURNAMENT ROOM</button>
+        </div>
+        <div class="opt-label" style="margin-top:10px">JOIN WITH A ROOM CODE</div>
+        <div class="row-in">
+          <input id="joinCode" class="txt code" maxlength="6" autocomplete="off" spellcheck="false" placeholder="CODE">
+          <button id="btnJoinRoom" class="btn smallbtn">JOIN</button>
+        </div>
+        <div id="onlineStatus" class="net-status"></div>
+        <div id="roomBox" class="how" hidden>
+          <p>ROOM CODE: <b id="roomCode" class="bigcode"></b> <button id="btnCopyCode" class="btn smallbtn">COPY</button></p>
+          <p id="roomInfo"></p>
+          <div id="roomPlayers" class="plist"></div>
+          <div id="roomHostOpts" hidden>
+            <div class="seg" id="segTSize">
+              <button data-size="4" class="segbtn">4</button>
+              <button data-size="8" class="segbtn on">8</button>
+              <button data-size="16" class="segbtn">16</button>
+              <button data-size="32" class="segbtn">32</button>
+            </div>
+            <button id="btnRoomStart" class="btn primary smallbtn">START TOURNAMENT</button>
+          </div>
+        </div>
+        <div class="menu-row" style="margin-top:10px">
+          <button id="btnOnlinePass" class="btn smallbtn">USE PASS &amp; PLAY</button>
+          <button id="btnOnlineBack" class="btn smallbtn">BACK</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TOURNAMENT SETUP -->
+    <section id="tSetupScreen" class="screen page" hidden>
+      <div class="panel wide">
+        <h2>TOURNAMENT</h2>
+        <label class="opt-label" for="tName">TOURNAMENT NAME</label>
+        <input id="tName" class="txt" maxlength="28" placeholder="Booty Cup">
+        <div class="opt-label">SIZE</div>
+        <div class="seg" id="segSize">
+          <button data-size="4" class="segbtn">4</button>
+          <button data-size="8" class="segbtn on">8</button>
+          <button data-size="16" class="segbtn">16</button>
+          <button data-size="32" class="segbtn">32</button>
+        </div>
+        <div class="opt-label">YOUR NAME</div>
+        <input id="tYou" class="txt" maxlength="16" placeholder="You">
+        <div class="opt-label">ADD FRIENDS (PASS &amp; PLAY ON THIS DEVICE)</div>
+        <div class="row-in">
+          <input id="tFriend" class="txt" maxlength="16" placeholder="Friend name">
+          <button id="btnAddFriend" class="btn smallbtn">ADD</button>
+        </div>
+        <div id="tEntrants" class="plist"></div>
+        <div class="opt-label">AI FILL-IN LEVEL</div>
+        <div class="seg" id="segTLevel">
+          <button data-level="rookie" class="segbtn">ROOKIE</button>
+          <button data-level="club" class="segbtn on">CLUB</button>
+          <button data-level="master" class="segbtn">MASTER</button>
+          <button data-level="grandmaster" class="segbtn">GRANDMASTER</button>
+        </div>
+        <p class="muted small" id="tFillNote"></p>
+        <div class="menu-row">
+          <button id="btnTCreate" class="btn primary">CREATE BRACKET</button>
+          <button id="btnTSetupBack" class="btn">BACK</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- BRACKET -->
+    <section id="bracketScreen" class="screen page" hidden>
+      <div class="panel wide bracket-panel">
+        <h2 id="bTitle">BRACKET</h2>
+        <div id="bStatus" class="net-status"></div>
+        <div id="nextMatch" class="next-match"></div>
+        <div class="menu-row">
+          <button id="btnPlayMatch" class="btn primary">▶ PLAY NEXT MATCH</button>
+          <button id="btnSimMatch" class="btn">⏩ SIM AI MATCHES</button>
+        </div>
+        <div id="bracket" class="bracket" aria-label="Tournament bracket"></div>
+        <h3 class="sub">STANDINGS</h3>
+        <ol id="standings" class="board standings"></ol>
+        <div id="champBox" class="champ" hidden></div>
+        <div class="menu-row">
+          <button id="btnBracketMenu" class="btn">MENU</button>
+          <button id="btnNewT" class="btn">NEW TOURNAMENT</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- GAME -->
+    <section id="gameScreen" class="screen page game-page" hidden>
+      <div class="game-layout">
+        <div class="player-bar top" id="barTop">
+          <canvas class="picon" width="40" height="40"></canvas>
+          <div class="pinfo"><b id="topName">PLUM</b><span id="topCap" class="caps"></span></div>
+          <span id="topAdv" class="adv"></span>
+          <span id="topClock" class="clock"></span>
+        </div>
+        <div id="boardWrap">
+          <div id="board" role="grid" aria-label="Chess board"></div>
+          <div id="boardBanner" class="banner" hidden></div>
+        </div>
+        <div class="player-bar bottom" id="barBottom">
+          <canvas class="picon" width="40" height="40"></canvas>
+          <div class="pinfo"><b id="botName">PEACH</b><span id="botCap" class="caps"></span></div>
+          <span id="botAdv" class="adv"></span>
+          <span id="botClock" class="clock"></span>
+        </div>
+        <div class="side">
+          <div id="statusLine" class="status-line">WHITE TO MOVE</div>
+          <div id="netLine" class="net-status"></div>
+          <div class="moves-wrap"><table id="moveTable"><tbody></tbody></table></div>
+          <div class="ctrl-grid">
+            <button id="btnUndo" class="btn smallbtn">↶ UNDO</button>
+            <button id="btnHint" class="btn smallbtn">💡 HINT</button>
+            <button id="btnFlip" class="btn smallbtn">⇅ FLIP</button>
+            <button id="btnDraw" class="btn smallbtn">½ DRAW</button>
+            <button id="btnResign" class="btn smallbtn">⚑ RESIGN</button>
+            <button id="btnGameMenu" class="btn smallbtn">☰ MENU</button>
+          </div>
+          <div id="spectateBar" class="menu-row" hidden>
+            <button id="btnSkipSim" class="btn smallbtn">SKIP TO RESULT</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROMOTION -->
+    <section id="promoScreen" class="screen overlay" hidden>
+      <div class="panel small">
+        <h2 class="smallh">PROMOTE TO</h2>
+        <div id="promoChoices" class="promo-row"></div>
+      </div>
+    </section>
+
+    <!-- RESULT -->
+    <section id="overScreen" class="screen overlay" hidden>
+      <div class="panel small">
+        <h2 class="over-title" id="oTitle">CHECKMATE</h2>
+        <div id="oSub" class="muted"></div>
+        <div id="newHi" class="badge" hidden>★ NEW HIGH SCORE ★</div>
+        <div class="stats">
+          <div><span>RESULT</span><b id="oResult">—</b></div>
+          <div><span>MOVES</span><b id="oMoves">0</b></div>
+          <div><span>POINTS EARNED</span><b id="oScore">0</b></div>
+          <div><span>TOTAL SCORE</span><b id="oTotal">0</b></div>
+          <div><span>HIGH SCORE</span><b id="oHi">0</b></div>
+        </div>
+        <div class="score-submit" id="scoreSubmit">
+          <label for="hsHandle">X HANDLE</label>
+          <div class="row-in">
+            <input id="hsHandle" maxlength="16" autocomplete="off" spellcheck="false" placeholder="@handle">
+            <button id="btnSubmitScore" class="btn smallbtn">SUBMIT</button>
+          </div>
+          <div id="hsStatus" class="net-status"></div>
+        </div>
+        <div id="wlPanel" class="wl-panel" hidden>
+          <div class="wl-title">🏆 @theb00tyspace WHITELIST UNLOCKED!</div>
+          <p class="wl-note">Public ETH address only — never enter a seed phrase or private key</p>
+          <input id="wlEth" maxlength="42" autocomplete="off" spellcheck="false" placeholder="0x… public Ethereum address">
+          <input id="wlHandle" maxlength="16" autocomplete="off" spellcheck="false" placeholder="@handle (optional)">
+          <button id="btnWlSubmit" class="btn smallbtn">LOCK IN MY SPOT</button>
+          <div id="wlStatus" class="net-status"></div>
+        </div>
+        <div class="menu-row">
+          <button id="btnAgain" class="btn primary">↻ NEXT</button>
+          <button id="btnRematch" class="btn">REMATCH</button>
+          <button id="btnOverScores" class="btn">HIGH SCORES</button>
+          <button id="btnMenu" class="btn">MENU</button>
+        </div>
+        <a class="b00ty-badge over-badge" id="overB00ty" href="https://x.com/theb00tyspace" target="_blank" rel="noopener noreferrer" aria-label="@theb00tyspace on X">
+          <span class="b00ty-line1"><b>@theb00tyspace</b> <i>•</i> <em>DROPPING SOON</em></span>
+          <span class="b00ty-line2">THE MOST DEGEN COLLECTION ON WEB3</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- HIGH SCORES -->
+    <section id="scoresScreen" class="screen overlay" hidden>
+      <div class="panel">
+        <h2>HIGH SCORES</h2>
+        <div id="scoresStatus" class="net-status">CONNECTING…</div>
+        <div class="board-head"><span>#</span><span>HANDLE</span><span>SCORE</span><span>MODE</span><span>WL</span></div>
+        <ol id="scoresList" class="board"></ol>
+        <div class="menu-row">
+          <button id="btnScoresClose" class="btn primary">CLOSE</button>
+        </div>
+        <button id="btnWlExport" class="linkish">WL EXPORT</button>
+      </div>
+    </section>
+
+    <!-- WL EXPORT -->
+    <section id="wlExportScreen" class="screen overlay" hidden>
+      <div class="panel wide">
+        <h2>WHITELIST EXPORT</h2>
+        <div id="wlExportStatus" class="net-status"></div>
+        <div class="wl-count">ADDRESSES <b id="wlCount">0</b></div>
+        <div class="wl-table-wrap"><table id="wlTable"><thead><tr><th>ADDRESS</th><th>X HANDLE</th><th>SCORE</th><th>MODE</th></tr></thead><tbody></tbody></table></div>
+        <div class="menu-row">
+          <button id="btnCopyAll" class="btn primary">COPY ALL ADDRESSES</button>
+          <button id="btnCsv" class="btn">DOWNLOAD CSV</button>
+        </div>
+        <div class="menu-row" style="margin-top:8px">
+          <button id="btnWlClose" class="btn">CLOSE</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="confirmScreen" class="screen overlay" hidden>
+      <div class="panel small">
+        <h2 class="smallh" id="cfTitle">LEAVE GAME?</h2>
+        <p class="muted" id="cfText"></p>
+        <div class="menu-row">
+          <button id="cfYes" class="btn primary">YES</button>
+          <button id="cfNo" class="btn">NO</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="js/config.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/pieces.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/game.js"></script>
+<script src="js/online.js"></script>
+</body>
+</html>
